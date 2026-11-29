@@ -8,7 +8,7 @@ Manage market zones and criers, player UI and export endpoints.
 ## Source and tests
 
 - [`MarketCrierService`](../../src/de/omegazirkel/risingworld/marketplace/MarketCrierService.java) — crier management.
-- [`MarketplaceOverlay`](../../src/de/omegazirkel/risingworld/marketplace/ui/MarketplaceOverlay.java) — player UI.
+- [`MarketplaceOverlay`](../../src/de/omegazirkel/risingworld/marketplace/ui/MarketplaceOverlay.java) — player UI. Faction crier management visibility uses the same faction membership and role check as edits.
 - [`MarketplaceExportService`](../../src/de/omegazirkel/risingworld/marketplace/exports/MarketplaceExportService.java) — market exports and one batched active-listing query for crier destinations.
 - [`MarketplaceExportRoute`](../../src/de/omegazirkel/risingworld/marketplace/web/MarketplaceExportRoute.java) — export route.
 - [Export tests](../../src-test/de/omegazirkel/risingworld/marketplace/exports/MarketplaceExportServiceTest.java) cover ordering, empty criers, response JSON and bounded SQL reads.

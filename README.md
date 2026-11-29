@@ -110,7 +110,8 @@ while any listing remains active or reserved.
 
 Faction leaders and officers may create a faction market crier from the Marketplace
 menu or with `/mp crier create faction male|female` while their faction has a
-crier license. Anyone may post offers and wanted listings there. The crier has
+crier license. Those roles can open Management from their own faction crier.
+Anyone may post offers and wanted listings there. The crier has
 distinct male and female faction icons in the menu and native confirmation
 dialogs for creation and dissolution. Its dissolution dialog lets the owner
 remove only the market link or both the link and NPC. It has no separate

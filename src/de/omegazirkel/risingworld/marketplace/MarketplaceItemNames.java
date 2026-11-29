@@ -55,12 +55,16 @@ public final class MarketplaceItemNames {
 
     public static String candidateLabel(Item item, ItemDefinition definition, int variant, String language) {
         String storedName = storedItemName(item, definition);
+        if (item instanceof Item.ClothingItem clothing && !storedName.isBlank()) {
+            String localized = clothing.getLocalizedClothingName(language);
+            return usable(localized) ? localized.trim() : listingLabel(storedName, variant, language);
+        }
         if (objectDefinition(storedName, variant) != null) {
             return listingLabel(storedName, variant, language);
         }
         if (item != null) {
             String localized = item.getLocalizedName(language);
-            if (localized != null && !localized.isBlank()) {
+            if (usable(localized)) {
                 return localized.trim();
             }
         }
@@ -249,7 +253,8 @@ public final class MarketplaceItemNames {
     }
 
     private static boolean usable(String value) {
-        return value != null && !value.isBlank();
+        return value != null && !value.isBlank()
+                && !value.trim().matches("(?:item|clothing|object|construction|plant)\\.[a-zA-Z0-9_.-]+");
     }
 
     private static boolean isDefaultVariantName(String name) {

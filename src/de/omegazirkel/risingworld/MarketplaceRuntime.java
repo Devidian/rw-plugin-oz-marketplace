@@ -1299,6 +1299,9 @@ class MarketplaceRuntime extends Plugin {
 
     public boolean marketplaceManagementAvailable(Player player) {
         if (player == null || service == null) return false;
+        if (player.getAttribute("oz.marketplace.crier.endpoint") instanceof MarketCrier crier && crier.factionId() > 0) {
+            return canEditCurrentMarketCrier(player);
+        }
         if (player.isAdmin()) return true;
         Optional<MarketZone> zone = safeCurrentMarketZone(player);
         return (!s.onlyMarketCriers && s.maxPlayerMarketplaces != 0 && player.getCurrentArea() != null)

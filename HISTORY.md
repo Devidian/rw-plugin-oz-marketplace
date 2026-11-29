@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## [0.8.3] - 2026-11-29 | Faction crier settings and clothing labels
+
+- Show the Management tab to authorized faction officers and leaders when they open their faction crier.
+- Show localized clothing names consistently on the inventory cards and the listing form in the Sell tab.
+
 ## [0.8.2] - 2026-11-27 | OZ Marketplace settlement recovery
 
 - Wanted fulfillment reserves the listing and records settlement before moving stock or money. Uncertain orders stay pending for review. Insufficient-funds messages are available in German and English.
