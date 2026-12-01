@@ -86,8 +86,12 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: Devidian/rw-plugin-oz-tools
-          ref: v0.28.0
+          ref: v0.29.0
           path: .ci/rw-plugin-oz-tools
+
+      - name: Install OZ Tools PluginAPI locally
+        working-directory: .ci/rw-plugin-oz-tools
+        run: mvn -B install:install-file -Dfile=libs/PluginAPI.jar -DgroupId=net.risingworld -DartifactId=PluginAPI -Dversion=0.9.3.2 -Dpackaging=jar
 
       - name: Install OZ Tools locally
         working-directory: .ci/rw-plugin-oz-tools
@@ -180,8 +184,12 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: Devidian/rw-plugin-oz-tools
-          ref: v0.28.0
+          ref: v0.29.0
           path: .ci/rw-plugin-oz-tools
+
+      - name: Install OZ Tools PluginAPI locally
+        working-directory: .ci/rw-plugin-oz-tools
+        run: mvn -B install:install-file -Dfile=libs/PluginAPI.jar -DgroupId=net.risingworld -DartifactId=PluginAPI -Dversion=0.9.3.2 -Dpackaging=jar
 
       - name: Install OZ Tools locally
         working-directory: .ci/rw-plugin-oz-tools
