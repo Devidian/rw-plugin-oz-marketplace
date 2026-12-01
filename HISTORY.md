@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## [0.8.4] - 2026-12-01 | Rising World 0.9.4 compatibility
+
+- Update compatibility for Rising World 0.9.4.
+- Show technical water drops and smoke using the selected game language.
+
+
 ## [0.8.3] - 2026-11-29 | Faction crier settings and clothing labels
 
 - Show the Management tab to authorized faction officers and leaders when they open their faction crier.

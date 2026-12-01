@@ -1,7 +1,9 @@
 package de.omegazirkel.risingworld.marketplace;
 
 import java.util.Locale;
+import java.util.function.BiFunction;
 
+import net.risingworld.api.Server;
 import net.risingworld.api.definitions.Definitions;
 import net.risingworld.api.definitions.Clothing.ClothingDefinition;
 import net.risingworld.api.definitions.Constructions.ConstructionDefinition;
@@ -49,6 +51,8 @@ public final class MarketplaceItemNames {
 
     /** Resolves a persisted definition ID for display without requiring a live Item. */
     public static String listingLabel(String itemName, int variant, String language) {
+        String corrected = localizedTechnicalObject(itemName, language, Server::getLocalizedString);
+        if (corrected != null) return corrected;
         String localized = localizedDefinitionName(itemName, variant, language);
         return localized.isBlank() ? listingLabel(itemName, variant) : localized;
     }
@@ -241,7 +245,11 @@ public final class MarketplaceItemNames {
 
     private static String localizedDefinitionName(String itemName, int variant, String language) {
         ObjectDefinition object = objectDefinition(itemName, variant);
-        if (object != null && usable(object.getLocalizedName(language))) return object.getLocalizedName(language).trim();
+        if (object != null) {
+            String corrected = localizedTechnicalObject(object.name, language, Server::getLocalizedString);
+            if (corrected != null) return corrected;
+            if (usable(object.getLocalizedName(language))) return object.getLocalizedName(language).trim();
+        }
         ItemDefinition item = definition(itemName);
         if (item != null && usable(item.getLocalizedName(language))) return item.getLocalizedName(language).trim();
         ConstructionDefinition construction = Definitions.getConstructionDefinition(itemName);
@@ -255,6 +263,22 @@ public final class MarketplaceItemNames {
     private static boolean usable(String value) {
         return value != null && !value.isBlank()
                 && !value.trim().matches("(?:item|clothing|object|construction|plant)\\.[a-zA-Z0-9_.-]+");
+    }
+
+    static String localizedTechnicalObject(String name, String language,
+            BiFunction<String, String, String> lookup) {
+        if (name == null) return null;
+        String canonical = switch (name.trim().toLowerCase(Locale.ROOT)) {
+            case "technical_waterdrops", "technicalwaterdrops",
+                    "object.technical_waterdrops.name", "object.technicalwaterdrops.name" -> "technicalwaterdrops";
+            case "technical_smoke", "technicalsmoke",
+                    "object.technical_smoke.name", "object.technicalsmoke.name" -> "technicalsmoke";
+            default -> null;
+        };
+        if (canonical == null) return null;
+        String key = "object." + canonical + ".name";
+        String localized = lookup.apply(language, key);
+        return usable(localized) && !key.equals(localized) ? localized.trim() : null;
     }
 
     private static boolean isDefaultVariantName(String name) {
