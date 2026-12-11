@@ -285,9 +285,9 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
         entry.style.height.set(24, Unit.Pixel);
         entry.style.marginLeft.set(8);
         entry.style.marginTop.set(2);
-        entry.setBackgroundColor(0.08f, 0.08f, 0.08f, 0.55f);
+        entry.setBackgroundColor(MarketplaceTheme.color("marketplace.balance.background", 0x1414148C));
         entry.setBorder(1);
-        entry.setBorderColor(0.95f, 0.75f, 0.25f, 0.48f);
+        entry.setBorderColor(MarketplaceTheme.color("marketplace.balance.border", 0xF2BF3F7A));
         entry.setBorderEdgeRadius(4, false);
 
         TextureAsset iconAsset = currency.iconKey().isBlank() ? AssetManager.getIcon(uiPlayer, "coin-default")
@@ -307,7 +307,7 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
         amount.setPivot(Pivot.UpperLeft);
         amount.setPosition(28, 3, false);
         amount.setSize(70, 18, false);
-        amount.setFontColor(0xF2C766FF);
+        amount.setFontColor(MarketplaceTheme.color("marketplace.balance.amount", 0xF2C766FF));
         amount.setTextAlign(TextAnchor.MiddleLeft);
         entry.addChild(amount);
         return entry;
@@ -441,10 +441,9 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
     }
 
     private void applyCandidateCardStyle(OZUIElement card, boolean active) {
-        card.setBackgroundColor(active ? 0.18f : 0.10f, active ? 0.15f : 0.09f, active ? 0.10f : 0.08f,
-                active ? 0.98f : 0.92f);
+        card.setBackgroundColor(active ? MarketplaceTheme.color("marketplace.card.selectedBackground", 0x2D2619F9) : MarketplaceTheme.color("marketplace.card.background", 0x191614EA));
         card.setBorder(active ? 2 : 1);
-        card.setBorderColor(0.95f, 0.75f, 0.25f, active ? 0.9f : 0.42f);
+        card.setBorderColor(active ? MarketplaceTheme.color("marketplace.card.selectedBorder", 0xF2BF3FE5) : MarketplaceTheme.color("marketplace.card.border", 0xF2BF3F6B));
     }
 
     private void refreshListingForm() {
@@ -495,7 +494,7 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
             warning.setPosition(0, 78, false);
             warning.setSize(100, 24, true);
             warning.setTextWrap(true);
-            warning.setFontColor(0xE6A04CFF);
+            warning.setFontColor(MarketplaceTheme.color("marketplace.warning.text", 0xE6A04CFF));
             form.addChild(warning);
         }
 
@@ -809,7 +808,7 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
         price.setPivot(Pivot.UpperLeft);
         price.setPosition(12, 118, false);
         price.setSize(110, 24, false);
-        price.setFontColor(0xF2C766FF);
+        price.setFontColor(MarketplaceTheme.color("marketplace.price.text", 0xF2C766FF));
         card.addChild(price);
 
         UIElement action = buyButton(listing);
@@ -1341,7 +1340,7 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
             divider.setPosition(0, y, false);
             divider.style.left.set(50, Unit.Percent);
             divider.setSize(1, 250, false);
-            divider.setBackgroundColor(0.75f, 0.58f, 0.15f, 0.44f);
+            divider.setBackgroundColor(MarketplaceTheme.color("marketplace.divider", 0xBF932670));
             panel.addChild(divider);
             OZUIElement transformPanel = new OZUIElement();
             transformPanel.setPivot(Pivot.UpperLeft);
@@ -1491,11 +1490,11 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
                 event -> runManagementAction(plugin.setCurrentMarketCrierSharing(uiPlayer, !shared)));
         toggle.setClickable(enabled);
         if (shared) {
-            toggle.setBackgroundColor(0.12f, 0.40f, 0.16f, 0.96f);
-            toggle.setBorderColor(0.50f, 0.88f, 0.50f, 0.58f);
+            toggle.setBackgroundColor(MarketplaceTheme.color("marketplace.switch.onBackground", 0x1E6628F4));
+            toggle.setBorderColor(MarketplaceTheme.color("marketplace.switch.onBorder", 0x7FE07F93));
         } else {
-            toggle.setBackgroundColor(0.46f, 0.18f, 0.12f, 0.96f);
-            toggle.setBorderColor(0.95f, 0.42f, 0.32f, 0.58f);
+            toggle.setBackgroundColor(MarketplaceTheme.color("marketplace.switch.offBackground", 0x752D1EF4));
+            toggle.setBorderColor(MarketplaceTheme.color("marketplace.switch.offBorder", 0xF26B5193));
         }
         if (!enabled) styleDisabledButton(toggle);
         toggle.setPivot(Pivot.UpperLeft);
@@ -1517,11 +1516,11 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
                 event -> runManagementAction(plugin.setCurrentMarketCrierGlobalTrade(uiPlayer, !globalTrade)));
         toggle.setClickable(enabled);
         if (globalTrade) {
-            toggle.setBackgroundColor(0.12f, 0.40f, 0.16f, 0.96f);
-            toggle.setBorderColor(0.50f, 0.88f, 0.50f, 0.58f);
+            toggle.setBackgroundColor(MarketplaceTheme.color("marketplace.switch.onBackground", 0x1E6628F4));
+            toggle.setBorderColor(MarketplaceTheme.color("marketplace.switch.onBorder", 0x7FE07F93));
         } else {
-            toggle.setBackgroundColor(0.46f, 0.18f, 0.12f, 0.96f);
-            toggle.setBorderColor(0.95f, 0.42f, 0.32f, 0.58f);
+            toggle.setBackgroundColor(MarketplaceTheme.color("marketplace.switch.offBackground", 0x752D1EF4));
+            toggle.setBorderColor(MarketplaceTheme.color("marketplace.switch.offBorder", 0xF26B5193));
         }
         if (!enabled) styleDisabledButton(toggle);
         toggle.setPivot(Pivot.UpperLeft);
@@ -1585,18 +1584,18 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
     }
 
     private void styleDisabledButton(AdvancedButton button) {
-        button.setBackgroundColor(0.10f, 0.10f, 0.10f, 0.45f);
-        button.setBorderColor(0.45f, 0.45f, 0.45f, 0.35f);
-        button.setHoverBackgroundColor(0x1A1A1A73);
-        button.setHoverBorderColor(0x73737359);
+        button.setBackgroundColor(MarketplaceTheme.color("marketplace.button.disabledBackground", 0x19191972));
+        button.setBorderColor(MarketplaceTheme.color("marketplace.button.disabledBorder", 0x72727259));
+        button.setHoverBackgroundColor(MarketplaceTheme.color("marketplace.button.disabledHover", 0x1A1A1A73));
+        button.setHoverBorderColor(MarketplaceTheme.color("marketplace.button.disabledHoverBorder", 0x73737359));
         button.setHoverBorderWidth(1);
     }
 
     private void styleWarningButton(AdvancedButton button) {
-        button.setBackgroundColor(0.54f, 0.30f, 0.06f, 0.96f);
-        button.setBorderColor(0.95f, 0.75f, 0.25f, 0.72f);
-        button.setHoverBackgroundColor(0xA85B10F5);
-        button.setHoverBorderColor(0xF2C766DD);
+        button.setBackgroundColor(MarketplaceTheme.color("marketplace.button.warningBackground", 0x894C0FF4));
+        button.setBorderColor(MarketplaceTheme.color("marketplace.button.warningBorder", 0xF2BF3FB7));
+        button.setHoverBackgroundColor(MarketplaceTheme.color("marketplace.button.warningHover", 0xA85B10F5));
+        button.setHoverBorderColor(MarketplaceTheme.color("marketplace.button.warningHoverBorder", 0xF2C766DD));
         button.setHoverBorderWidth(1);
     }
 
@@ -1649,9 +1648,9 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
         dialog.setPivot(Pivot.MiddleCenter);
         dialog.setPosition(50, 50, true);
         dialog.setSize(430, 250, false);
-        dialog.setBackgroundColor(0, 0, 0, 0.94f);
+        dialog.setBackgroundColor(MarketplaceTheme.color("marketplace.dialog.background", 0x000000EF));
         dialog.setBorder(1);
-        dialog.setBorderColor(0.95f, 0.75f, 0.25f, 0.72f);
+        dialog.setBorderColor(MarketplaceTheme.color("marketplace.dialog.border", 0xF2BF3FB7));
         dialog.setBorderEdgeRadius(6, false);
         addChild(dialog);
 
@@ -1734,10 +1733,11 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
     private UITextField textField(String value) {
         UITextField field = new UITextField(value == null ? "" : value);
         field.setReadOnly(false);
-        field.setBackgroundColor(0.02f, 0.02f, 0.02f, 0.78f);
+        field.setBackgroundColor(MarketplaceTheme.color("marketplace.input.background", 0x050505C6));
         field.setBorder(1);
-        field.setBorderColor(0.95f, 0.75f, 0.25f, 0.46f);
+        field.setBorderColor(MarketplaceTheme.color("marketplace.input.border", 0xF2BF3F75));
         field.setBorderEdgeRadius(4, false);
+        field.setFontColor(MarketplaceTheme.color("marketplace.input.text", 0xFFFFFFFF));
         field.setFontSize(13);
         return field;
     }
@@ -1750,6 +1750,7 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
 
     private UILabel label(String text, int fontSize, Font font) {
         UILabel label = new UILabel(text == null ? "" : text);
+        label.setFontColor(MarketplaceTheme.color("marketplace.text", 0xFFFFFFFF));
         label.setFont(font);
         label.setFontSize(fontSize);
         label.setTextAlign(TextAnchor.MiddleLeft);
@@ -1806,10 +1807,10 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
         card.style.marginRight.set(6);
         card.style.marginTop.set(6);
         card.style.marginBottom.set(10);
-        card.setBackgroundColor(0.10f, 0.09f, 0.08f, 0.92f);
-        card.setHoverBackgroundColor(0x2A2419DD);
+        card.setBackgroundColor(MarketplaceTheme.color("marketplace.card.background", 0x191614EA));
+        card.setHoverBackgroundColor(MarketplaceTheme.color("marketplace.card.hover", 0x2A2419DD));
         card.setBorder(1);
-        card.setBorderColor(0.95f, 0.75f, 0.25f, 0.42f);
+        card.setBorderColor(MarketplaceTheme.color("marketplace.card.border", 0xF2BF3F6B));
         card.setBorderEdgeRadius(6, false);
         return card;
     }

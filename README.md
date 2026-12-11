@@ -1,5 +1,7 @@
 # OZ - Marketplace
 
+Marketplace cards, inputs and balance displays adopt OZ Tools UI themes. Theme colors require OZ Tools 0.34.0 or later. Older Tools versions retain the existing appearance.
+
 **Build baseline:** JDK 25 (`--release 25`) and the bundled Rising World PluginAPI 0.9.4 JAR.
 
 Player-to-player marketplace plugin for Rising World.

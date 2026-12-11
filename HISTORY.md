@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## [0.8.5] - 2026-12-11 | UI theme support
+
+- Marketplace cards, inputs and balance displays adopt OZ Tools UI themes.
+- Theme colors are provided by OZ Tools 0.34.0 or later. Older versions retain the existing appearance.
+
 ## [0.8.4] - 2026-12-01 | Rising World 0.9.4 compatibility
 
 - Update compatibility for Rising World 0.9.4.
