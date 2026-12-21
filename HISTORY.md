@@ -1,6 +1,7 @@
 # History
 
 ## Unreleased
+- Display market criers on OZ Map. Only personal owners can see their crier balance.
 
 ## [0.8.5] - 2026-12-11 | UI theme support
 

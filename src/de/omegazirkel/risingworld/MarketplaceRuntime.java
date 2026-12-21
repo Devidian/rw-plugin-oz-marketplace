@@ -10,6 +10,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import de.omegazirkel.risingworld.marketplace.MarketZone;
 import de.omegazirkel.risingworld.marketplace.MarketCrier;
 import de.omegazirkel.risingworld.marketplace.MarketCrierService;
+import de.omegazirkel.risingworld.marketplace.CrierMapProvider;
 import de.omegazirkel.risingworld.marketplace.MarketplacePlayerPreferences;
 import de.omegazirkel.risingworld.marketplace.MarketplaceDatabase;
 import de.omegazirkel.risingworld.marketplace.MarketplaceListing;
@@ -80,6 +81,7 @@ class MarketplaceRuntime extends Plugin {
     private static I18n t;
     private static MarketplaceDatabase database;
     private static MarketCrierService crierService;
+    private AutoCloseable mapLayers;
     private MarketplaceCapacityShopIntegration capacityShop;
     public static String name;
     private static final String WEBSERVER_ZONES_ROUTE = "zones";
@@ -115,6 +117,12 @@ class MarketplaceRuntime extends Plugin {
             logger().info("Marketplace startup crier cleanup completed; removed records: " + cleanedCriers + ".");
             service.expireDueListings();
             startExpiryTimer();
+            try {
+                mapLayers = CrierMapProvider.register((Marketplace) this, database, t);
+                logger().info("Registered marketplace:criers map layer");
+            } catch (LinkageError | RuntimeException unavailable) {
+                logger().warn("Optional crier map unavailable " + unavailable);
+            }
             erasureRegistration = de.omegazirkel.risingworld.tools.privacy.PlayerErasureService.register(
                     "marketplace", database::playerErasureReady, request -> {
                         if (!database.erasePlayerData(request.playerDbId())) return false;
@@ -192,6 +200,11 @@ class MarketplaceRuntime extends Plugin {
 
     @Override
     public void onDisable() {
+        if (mapLayers != null) {
+            try { mapLayers.close(); }
+            catch (Exception | LinkageError failure) { logger().warn("Crier map cleanup failed " + failure); }
+            mapLayers = null;
+        }
         if (erasureRegistration != null) erasureRegistration.close();
         stopExpiryTimer();
         unregisterWebserverExportRoutes();

@@ -198,3 +198,7 @@ Market crier management now offers random clothing from the world-local crier-ou
 ## Maintenance
 
 Wanted fulfillment reserves the listing and saves its settlement record in one SQLite transaction before taking stock or charging. Uncertain outcomes keep their listing pending for review.
+
+## Optional OZ Map integration
+
+With the OZ Tools MapLayers bridge, enable Market criers (marketplace:criers) to see live NPC locations. The layer also covers unexplored areas unless restricted by the map administrator. Hover for the name and owner. Only the personal owner sees the crier account balance when Wallet supplies it. Trading still requires visiting the market. Marketplace works without OZ Map.

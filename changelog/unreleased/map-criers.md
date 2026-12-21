@@ -1,0 +1,1 @@
+- Display market criers on OZ Map. Only personal owners can see their crier balance.

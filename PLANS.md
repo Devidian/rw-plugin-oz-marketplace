@@ -1,5 +1,6 @@
 # PLANS.md
 
+- [x] [Optional market crier layer for OZ Map](docs/archive/2026-12-21-map-m7.md). Accepted on Development.
 - [x] Apply optional OZ Tools UI theme colors to marketplace UI.
 
 - [x] Route known insufficient-funds Wallet results through Marketplace translations.

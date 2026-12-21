@@ -7,6 +7,7 @@ Manage market zones and criers, player UI and export endpoints.
 
 ## Source and tests
 
+- [CrierMapProvider](../../src/de/omegazirkel/risingworld/marketplace/CrierMapProvider.java) supplies live NPC locations and owner-only balances through Tools MapLayers.
 - [`MarketCrierService`](../../src/de/omegazirkel/risingworld/marketplace/MarketCrierService.java) — crier management.
 - [`MarketplaceOverlay`](../../src/de/omegazirkel/risingworld/marketplace/ui/MarketplaceOverlay.java) — player UI. Faction crier management visibility uses the same faction membership and role check as edits.
 - [`MarketplaceExportService`](../../src/de/omegazirkel/risingworld/marketplace/exports/MarketplaceExportService.java) — market exports and one batched active-listing query for crier destinations.
