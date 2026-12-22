@@ -1,7 +1,10 @@
 # History
 
-## Unreleased
-- Display market criers on OZ Map. Only personal owners can see their crier balance.
+## [0.9.0] - 2026-12-22
+
+Find market criers on OZ Map. Only personal owners can see their crier balance.
+
+Requires Rising World 0.9.4.5 and OZ Tools 0.42.0 or later. OZ Map is optional.
 
 ## [0.8.5] - 2026-12-11 | UI theme support
 
