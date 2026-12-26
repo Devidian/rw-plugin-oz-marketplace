@@ -14,6 +14,54 @@ import org.junit.Test;
 
 public class MarketplaceWantedRecoveryTest {
     @Test
+    public void legacyCurrencyMigrationBindsOnlyBlanksAndRollsBackOnFailure() throws Exception {
+        try (var connection = DriverManager.getConnection("jdbc:sqlite::memory:");
+                var statement = connection.createStatement()) {
+            var database = new MarketplaceDatabase(connection);
+            long listing = database.createListing(new MarketplaceListing(0, 7, "Buyer", "axe", 1, 1,
+                    MarketplaceItemState.NEUTRAL, 50, "", "global", true, 1, "ACTIVE",
+                    MarketplaceListing.TYPE_WANTED, 1, 0, 50));
+            assertTrue(database.transitionListingStatus(listing, "ACTIVE", "PENDING_PURCHASE"));
+            database.beginWantedSettlement(listing, 14, 1, MarketplaceItemState.NEUTRAL, 50, 5, "", "mail", "wallet");
+            statement.executeUpdate("""
+                    INSERT INTO marketplace_sales(listing_id, seller_db_id, buyer_db_id, item_name,
+                    item_variant, amount, price, currency_identifier, fee, seller_payout, sold_at)
+                    VALUES (1, 14, 7, 'axe', 1, 1, 50, '', 5, 45, 1),
+                           (2, 14, 7, 'axe', 1, 1, 50, 'GEM', 5, 45, 2)
+                    """);
+            assertFalse(database.bindLegacyCurrencies(null));
+            statement.executeUpdate("""
+                    CREATE TRIGGER reject_currency BEFORE UPDATE ON marketplace_wanted_settlement
+                    BEGIN SELECT RAISE(ABORT, 'fixture migration failure'); END
+                    """);
+            try {
+                database.bindLegacyCurrencies("OZC");
+                fail("Expected rollback");
+            } catch (SQLException expected) {
+                assertTrue(connection.getAutoCommit());
+            }
+            try (var rows = statement.executeQuery("SELECT currency_identifier FROM marketplace_listings")) {
+                assertTrue(rows.next());
+                assertEquals("", rows.getString(1));
+            }
+            statement.executeUpdate("DROP TRIGGER reject_currency");
+            assertTrue(database.bindLegacyCurrencies("OZC"));
+            assertTrue(new MarketplaceDatabase(connection).bindLegacyCurrencies("RWC"));
+            try (var rows = statement.executeQuery("""
+                    SELECT l.currency_identifier, s.currency, a.currency_identifier, b.currency_identifier
+                    FROM marketplace_listings l JOIN marketplace_wanted_settlement s ON s.listing_id=l.id
+                    JOIN marketplace_sales a ON a.id=1 JOIN marketplace_sales b ON b.id=2
+                    """)) {
+                assertTrue(rows.next());
+                assertEquals("OZC", rows.getString(1));
+                assertEquals("OZC", rows.getString(2));
+                assertEquals("OZC", rows.getString(3));
+                assertEquals("GEM", rows.getString(4));
+            }
+        }
+    }
+
+    @Test
     public void pendingSettlementSurvivesReopenAndClearsOnlyWhenListingLeavesPending() throws Exception {
         var file = Files.createTempFile("marketplace-wanted-", ".sqlite");
         var state = new MarketplaceItemState(21, (short) 2, "Sharp", 27);

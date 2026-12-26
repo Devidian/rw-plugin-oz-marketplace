@@ -1,5 +1,11 @@
 # History
 
+## Unreleased
+
+## [0.10.0] - 2026-12-26
+
+Market and crier currencies, immutable listing currencies and transactional legacy migration. Requires OZ Tools 0.45.0 and OZ Wallet 0.13.0.
+
 ## [0.9.0] - 2026-12-22
 
 Find market criers on OZ Map. Only personal owners can see their crier balance.

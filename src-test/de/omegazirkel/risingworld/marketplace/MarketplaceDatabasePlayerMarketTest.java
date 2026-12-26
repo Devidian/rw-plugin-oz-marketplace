@@ -96,7 +96,9 @@ public class MarketplaceDatabasePlayerMarketTest {
             MarketCrier crier = new MarketCrier(700L, "crier-700", "Market Crier", 42, "Owner",
                     false, false, false, 1, true, 200L);
 
+            assertTrue(database.setCurrencyAssignment("player-42-area-99", false, "OZGC"));
             assertEquals(1, database.convertZoneToCrier("player-42-area-99", crier));
+            assertEquals("OZGC", database.currencyAssignment(crier.endpointId(), true));
             assertTrue(database.findZone("player-42-area-99").isEmpty());
             assertEquals(crier, database.findCrier(700L).orElseThrow());
             assertEquals(1, database.playerCrierCount(42));
@@ -135,7 +137,9 @@ public class MarketplaceDatabasePlayerMarketTest {
             database.upsertCrierLocation(original.endpointId(), new MarketplaceDatabase.CrierLocation(1, 2, 3, 0, 0, 0, 1));
             MarketCrier replacement = new MarketCrier(701L, original.endpointId(), original.name(), original.ownerDbId(),
                     original.ownerName(), false, false, false, 1, true, original.createdAt());
+            assertTrue(database.setCurrencyAssignment(original.endpointId(), true, "OZSC"));
             database.replaceCrierNpcId(original.npcId(), replacement);
+            assertEquals("OZSC", database.currencyAssignment(replacement.endpointId(), true));
             assertTrue(database.findCrier(700L).isEmpty());
             assertEquals(replacement, database.findCrier(701L).orElseThrow());
             assertEquals(3f, database.findCrierLocation(replacement.endpointId()).orElseThrow().z(), 0f);

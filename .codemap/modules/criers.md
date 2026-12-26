@@ -3,7 +3,7 @@
 
 ## Responsibility
 
-Manage market zones and criers, player UI and export endpoints.
+Manage market zones and criers, player UI and export endpoints. Criers inherit the market at their position unless assigned a code or the dynamic Wallet default.
 
 ## Source and tests
 

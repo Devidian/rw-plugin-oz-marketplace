@@ -14,6 +14,9 @@ import de.omegazirkel.risingworld.tools.I18n;
 import de.omegazirkel.risingworld.tools.bridge.MailBridge;
 import de.omegazirkel.risingworld.tools.bridge.FactionBridge;
 import net.risingworld.api.Server;
+import net.risingworld.api.World;
+import net.risingworld.api.objects.Npc;
+import net.risingworld.api.utils.Utils.ChunkUtils;
 import net.risingworld.api.objects.Area;
 import net.risingworld.api.objects.Player;
 import net.risingworld.api.utils.Vector3i;
@@ -31,6 +34,7 @@ public class MarketplaceService {
     private final MailBridge mail;
     private final FactionBridge factions;
     private PluginSettings settings;
+    private boolean legacyCurrenciesBound;
 
     public MarketplaceService(MarketplaceDatabase database, WalletBridge wallet, MailBridge mail,
             PluginSettings settings) {
@@ -50,8 +54,63 @@ public class MarketplaceService {
         this.settings = settings;
     }
 
-    public boolean walletAvailable() {
-        return wallet.isAvailable();
+    public synchronized boolean walletAvailable() {
+        if (!wallet.isAvailable()) return false;
+        if (!legacyCurrenciesBound) {
+            try {
+                legacyCurrenciesBound = database.bindLegacyCurrencies(wallet.migrationCurrencyIdentifier());
+            } catch (SQLException ex) {
+                Marketplace.logger().error("Could not bind legacy market currencies: " + ex.getMessage());
+                return false;
+            }
+        }
+        return legacyCurrenciesBound;
+    }
+
+    /** Criers without an override inherit the market at their own position. */
+    String crierCurrency(MarketCrier crier) throws SQLException {
+        String assignment = database.currencyAssignment(crier.endpointId(), true);
+        if (assignment != null) return assignment.isBlank() ? defaultCurrencyIdentifier() : assignment;
+        Npc npc = World.getNpc(crier.npcId());
+        if (npc == null) throw new SQLException("Missing market crier " + crier.npcId());
+        Vector3i chunk = ChunkUtils.getChunkPosition(npc.getPosition());
+        List<MarketZone> zones = database.listZones();
+        MarketZone containing = zones.stream().filter(zone -> {
+            if (!zone.isAreaZone()) return false;
+            Area area = Server.getArea(zone.areaId());
+            return area != null && area.isPointInArea(npc.getPosition());
+        }).min(Comparator.comparing(MarketZone::id)).orElseGet(() -> zones.stream()
+                .filter(zone -> !zone.isAreaZone() && zone.contains(chunk.x, chunk.y, chunk.z))
+                .min(Comparator.comparing(MarketZone::id)).orElse(null));
+        String inherited = containing == null ? null : database.currencyAssignment(containing.id(), false);
+        return inherited == null || inherited.isBlank() ? defaultCurrencyIdentifier() : inherited;
+    }
+
+    public String currencyFor(Player player, Optional<MarketZone> zone) throws SQLException {
+        if (zone.isEmpty()) return defaultCurrencyIdentifier();
+        String assignment = player.getAttribute("oz.marketplace.crier.endpoint") instanceof MarketCrier crier
+                ? crierCurrency(crier) : database.currencyAssignment(zone.get().id(), false);
+        return assignment == null || assignment.isBlank() ? defaultCurrencyIdentifier() : assignment;
+    }
+
+    private String listingCurrency(Player player, Optional<MarketZone> zone, String requested) throws SQLException {
+        String effective = currencyFor(player, zone);
+        if (requested == null || requested.isBlank()) return effective;
+        String code = requested.trim().toUpperCase(Locale.ROOT);
+        // Reject stale confirmations or attempts to bypass an endpoint assignment.
+        return zone.isPresent() && !code.equalsIgnoreCase(effective) ? null : code;
+    }
+
+    public MarketplaceResult setCurrency(Player player, String id, boolean crier, String code) throws SQLException {
+        if (player == null || !player.isAdmin() || code == null || !walletAvailable()
+                || wallet.resolveCurrency(code) == null
+                || crier != (player.getAttribute("oz.marketplace.crier.endpoint") instanceof MarketCrier)
+                || currentZone(player).filter(zone -> zone.id().equals(id)).isEmpty()
+                || !database.setCurrencyAssignment(id, crier, code)) {
+            return MarketplaceResult.failKey("tc.market.result.wallet.currencies.failed",
+                    "Could not update market currency.");
+        }
+        return MarketplaceResult.okKey("tc.market.result.currency.accepted", "Currency accepted.");
     }
 
     public String defaultCurrencyIdentifier() {
@@ -316,15 +375,15 @@ public class MarketplaceService {
             return MarketplaceResult.failKey("tc.market.result.amount.price.invalid",
                     "Amount and offered price must be greater than 0.");
         }
-        String currency = normalizeListingCurrency(currencyIdentifier);
-        MarketplaceResult currencyValidation = validateCurrency(currency);
-        if (!currencyValidation.success()) return currencyValidation;
         try {
             if (database.activeListingCount(requester.getDbID()) >= listingCapacity(requester)) {
                 return MarketplaceResult.failKey("tc.market.result.listing.limit",
                         "You reached the active listing limit.");
             }
             Optional<MarketZone> zone = currentZone(requester);
+            String currency = listingCurrency(requester, zone, currencyIdentifier);
+            MarketplaceResult currencyValidation = validateCurrency(currency);
+            if (!currencyValidation.success()) return currencyValidation;
             MarketCrier crier = currentCrier(zone);
             boolean endpointGlobalListing = crier == null ? globalListing : crier.global();
             MarketplaceResult access = validateListingLocation(endpointGlobalListing, zone);
@@ -361,11 +420,6 @@ public class MarketplaceService {
             return MarketplaceResult.failKey("tc.market.result.amount.price.invalid",
                     "Amount and offered price must be greater than 0.");
         }
-        String listingCurrency = normalizeListingCurrency(currencyIdentifier);
-        MarketplaceResult currencyValidation = validateCurrency(listingCurrency);
-        if (!currencyValidation.success()) {
-            return currencyValidation;
-        }
         boolean inventoryRemoved = false;
         MarketplaceItemState itemState = null;
         try {
@@ -374,6 +428,9 @@ public class MarketplaceService {
                         "You reached the active listing limit.");
             }
             Optional<MarketZone> zone = currentZone(seller);
+            String listingCurrency = listingCurrency(seller, zone, currencyIdentifier);
+            MarketplaceResult currencyValidation = validateCurrency(listingCurrency);
+            if (!currencyValidation.success()) return currencyValidation;
             if (!globalListing && !localTradeEnabledAt(zone)) {
                 return MarketplaceResult.failKey("tc.market.result.local.disabled", "Local marketplace listings are disabled.");
             }
@@ -491,6 +548,8 @@ public class MarketplaceService {
                 return MarketplaceResult.failKey("tc.market.result.listing.not.found", "Listing not found.");
             }
             MarketplaceListing listing = found.get();
+            MarketplaceResult validation = validateCurrency(listing.currencyIdentifier());
+            if (!validation.success()) return validation;
             if (listing.wanted()) {
                 return fulfillWanted(buyer, listing, requestedAmount);
             }
@@ -902,30 +961,16 @@ public class MarketplaceService {
     }
 
     private MarketplaceResult validateCurrency(String currencyIdentifier) {
-        String effectiveCurrency = currencyIdentifier == null || currencyIdentifier.isBlank()
-                ? defaultCurrencyIdentifier()
-                : currencyIdentifier;
+        String effectiveCurrency = currencyIdentifier;
         if (effectiveCurrency == null || effectiveCurrency.isBlank()) {
             return MarketplaceResult.failKey("tc.market.result.wallet.currency.missing",
                     "Wallet default currency is not available.");
         }
-        List<WalletBridge.CurrencyInfo> currencies = wallet.listCurrencies();
-        if (currencies.isEmpty()) {
-            return MarketplaceResult.failKey("tc.market.result.wallet.currencies.failed",
-                    "Could not load Wallet currencies.");
-        }
-        String normalized = effectiveCurrency.trim().toUpperCase(Locale.ROOT);
-        boolean exists = currencies.stream().anyMatch(currency -> currency.identifier().equals(normalized));
+        boolean exists = wallet.resolveCurrency(effectiveCurrency) != null;
         return exists
                 ? MarketplaceResult.okKey("tc.market.result.currency.accepted", "Currency accepted.")
                 : MarketplaceResult.failKey("tc.market.result.currency.unknown",
                         "Unknown Wallet currency: PH_CURRENCY.", "PH_CURRENCY", effectiveCurrency);
-    }
-
-    private String normalizeListingCurrency(String currencyIdentifier) {
-        String normalized = currencyIdentifier == null ? "" : currencyIdentifier.trim().toUpperCase(Locale.ROOT);
-        String defaultCurrency = defaultCurrencyIdentifier();
-        return normalized.equalsIgnoreCase(defaultCurrency) ? "" : normalized;
     }
 
     static String paymentCurrencyIdentifier(String listingCurrencyIdentifier, String defaultCurrencyIdentifier) {
@@ -936,7 +981,7 @@ public class MarketplaceService {
     }
 
     private String paymentCurrencyIdentifier(String listingCurrencyIdentifier) {
-        return paymentCurrencyIdentifier(listingCurrencyIdentifier, defaultCurrencyIdentifier());
+        return paymentCurrencyIdentifier(listingCurrencyIdentifier, null);
     }
 
     private void releaseListing(long listingId, String expectedStatus) {

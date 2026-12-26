@@ -110,6 +110,7 @@ class MarketplaceRuntime extends Plugin {
             service = new MarketplaceService(database, new WalletBridge(this), new MailBridge(this), s,
                     new FactionBridge(this));
             crierService = new MarketCrierService(database, s);
+            if (!service.walletAvailable()) logger().warn("Waiting for Wallet currency migration before trading.");
             registerWebserverExportRoutes();
             int repairedMarkets = service.repairLostPlayerMarkets();
             int cleanedCriers = cleanMissingCriersAfterEnable();
@@ -118,7 +119,7 @@ class MarketplaceRuntime extends Plugin {
             service.expireDueListings();
             startExpiryTimer();
             try {
-                mapLayers = CrierMapProvider.register((Marketplace) this, database, t);
+                mapLayers = CrierMapProvider.register((Marketplace) this, database, t, service);
                 logger().info("Registered marketplace:criers map layer");
             } catch (LinkageError | RuntimeException unavailable) {
                 logger().warn("Optional crier map unavailable " + unavailable);
@@ -453,8 +454,11 @@ class MarketplaceRuntime extends Plugin {
             return MarketplaceResult.failKey("tc.market.crier.account.failed",
                     "The market crier account transfer could not be completed.");
         }
-        String currency = requestedCurrency == null || requestedCurrency.isBlank()
-                ? wallet.defaultCurrencyIdentifier() : requestedCurrency.trim();
+        String selected = requestedCurrency == null || requestedCurrency.isBlank()
+                ? marketCurrency(player) : requestedCurrency;
+        String currency = selected == null || selected.isBlank() ? null : wallet.resolveCurrency(selected);
+        if (currency == null) return MarketplaceResult.failKey("tc.market.crier.account.failed",
+                "The market crier account transfer could not be completed.");
         String correlation = "marketplace:crier:account:" + current.npcId() + ':' + System.nanoTime();
         WalletBridge.WalletTransferCallResult transfer;
         if (direction.equalsIgnoreCase("deposit")) {
@@ -491,13 +495,15 @@ class MarketplaceRuntime extends Plugin {
         WalletBridge wallet = new WalletBridge(this);
         String correlation = "marketplace:crier:upgrade:" + current.npcId() + ':' + System.nanoTime();
         if (cost > 0L) {
-            if (!wallet.hasSystemAccountApi()) {
+            String selected = marketCurrency(player);
+            String currency = selected == null || selected.isBlank() ? null : wallet.resolveCurrency(selected);
+            if (!wallet.hasSystemAccountApi() || currency == null) {
                 player.sendTextMessage(c.error + tr(player, "tc.market.crier.upgrade.failed"));
                 return;
             }
             WalletBridge.WalletTransferCallResult transfer = wallet.transferPlayerToSystemIdempotent(player.getDbID(),
                     current.accountId(), cost, "Marketplace crier upgrade #" + current.npcId(),
-                    wallet.defaultCurrencyIdentifier(), "OZ - Marketplace", correlation);
+                    currency, "OZ - Marketplace", correlation);
             if (!transfer.success()) {
                 player.sendTextMessage(c.error + tr(player, "tc.market.crier.upgrade.failed"));
                 return;
@@ -1332,6 +1338,37 @@ class MarketplaceRuntime extends Plugin {
         return service.hideSale(player, saleId);
     }
 
+    public String marketCurrency(Player player) {
+        try {
+            return service == null ? null : service.currencyFor(player, service.currentZone(player));
+        } catch (SQLException ex) {
+            logger().error("Could not read market currency: " + ex.getMessage());
+            return null;
+        }
+    }
+
+    public boolean selectMarketCurrency(Player player, MarketZone zone,
+            java.util.function.Consumer<MarketplaceResult> completed) {
+        if (player == null || !player.isAdmin() || service == null || zone == null) return false;
+        boolean crier = player.getAttribute("oz.marketplace.crier.endpoint") instanceof MarketCrier;
+        try {
+            String assignment = database.currencyAssignment(zone.id(), crier);
+            String current = assignment == null ? marketCurrency(player) : assignment;
+            return new WalletBridge(this).selectCurrency(player, current, true, code -> {
+                try {
+                    completed.accept(service == null ? databaseUnavailable()
+                            : service.setCurrency(player, zone.id(), crier, code));
+                } catch (SQLException ex) {
+                    logger().error("Could not update market currency: " + ex.getMessage());
+                    completed.accept(databaseUnavailable());
+                }
+            }, () -> {});
+        } catch (SQLException ex) {
+            logger().error("Could not read market currency: " + ex.getMessage());
+            return false;
+        }
+    }
+
     public String defaultCurrencyIdentifier() {
         if (service == null) {
             return "default";
@@ -1442,7 +1479,9 @@ class MarketplaceRuntime extends Plugin {
                     "PH_NAME", current.name(),
                     "PH_ZONE", current.id(),
                     "PH_FEE", String.valueOf(current.feePercent()),
-                    "PH_GLOBAL", globalTradeModeLabel(player, current.globalTradeMode()));
+                    "PH_GLOBAL", globalTradeModeLabel(player, current.globalTradeMode()))
+                    + " · " + tr(player, "tc.market.ui.field.currency") + " "
+                    + java.util.Objects.toString(marketCurrency(player), "");
         } catch (SQLException ex) {
             logger().error("Failed to read current market zone: " + ex.getMessage());
             return tr(player, "tc.market.chat.current.zone.failed");
@@ -1552,7 +1591,7 @@ class MarketplaceRuntime extends Plugin {
     }
 
     private String currencyLabel(String currency) {
-        return currency == null || currency.isBlank() ? " " + defaultCurrencyIdentifier() : " " + currency;
+        return currency == null || currency.isBlank() ? "" : " " + currency;
     }
 
     private String t(String key, Player player) {

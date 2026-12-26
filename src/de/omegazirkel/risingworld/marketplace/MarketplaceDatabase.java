@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Optional;
 
 public class MarketplaceDatabase {
-    private static final int SCHEMA_VERSION = 9;
+    private static final int SCHEMA_VERSION = 10;
     private final Connection connection;
 
     public enum HideSaleStatus {
@@ -244,6 +244,8 @@ public class MarketplaceDatabase {
         ensureColumn(statement, "marketplace_zones", "owner_name", "TEXT NOT NULL DEFAULT ''");
         ensureColumn(statement, "marketplace_zones", "owner_area_permission", "TEXT NOT NULL DEFAULT ''");
         ensureColumn(statement, "marketplace_criers", "fee_percent", "INTEGER NOT NULL DEFAULT 5");
+        ensureColumn(statement, "marketplace_criers", "currency_identifier", "TEXT");
+        ensureColumn(statement, "marketplace_zones", "currency_identifier", "TEXT");
         ensureColumn(statement, "marketplace_criers", "faction_id", "INTEGER NOT NULL DEFAULT 0");
         statement.execute("""
                 UPDATE marketplace_listings
@@ -267,6 +269,54 @@ public class MarketplaceDatabase {
             }
         }
         return false;
+    }
+
+    /** Bind legacy blanks once, atomically, before accepting trades. */
+    public synchronized boolean bindLegacyCurrencies(String baseline) throws SQLException {
+        if (baseline == null || baseline.isBlank()) return false;
+        if (!connection.getAutoCommit()) throw new SQLException("Nested currency migration");
+        connection.setAutoCommit(false);
+        try {
+            for (String sql : List.of(
+                    "UPDATE marketplace_listings SET currency_identifier=? WHERE trim(currency_identifier)=''",
+                    "UPDATE marketplace_sales SET currency_identifier=? WHERE trim(currency_identifier)=''",
+                    "UPDATE marketplace_wanted_settlement SET currency=? WHERE trim(currency)=''")) {
+                try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                    statement.setString(1, baseline);
+                    statement.executeUpdate();
+                }
+            }
+            connection.commit();
+            return true;
+        } catch (SQLException ex) {
+            connection.rollback();
+            throw ex;
+        } finally {
+            connection.setAutoCommit(true);
+        }
+    }
+
+    /** Null inherits the containing zone. An empty string explicitly selects Wallet's default. */
+    public String currencyAssignment(String endpointId, boolean crier) throws SQLException {
+        String sql = crier ? "SELECT currency_identifier FROM marketplace_criers WHERE endpoint_id=?"
+                : "SELECT currency_identifier FROM marketplace_zones WHERE id=?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, endpointId);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) throw new SQLException("Missing market endpoint " + endpointId);
+                return result.getString(1);
+            }
+        }
+    }
+
+    public boolean setCurrencyAssignment(String endpointId, boolean crier, String code) throws SQLException {
+        String sql = crier ? "UPDATE marketplace_criers SET currency_identifier=? WHERE endpoint_id=?"
+                : "UPDATE marketplace_zones SET currency_identifier=? WHERE id=?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, code);
+            statement.setString(2, endpointId);
+            return statement.executeUpdate() == 1;
+        }
     }
 
     public void upsertZone(MarketZone zone) throws SQLException {
@@ -734,10 +784,12 @@ public class MarketplaceDatabase {
     public void replaceCrierNpcId(long oldNpcId, MarketCrier replacement) throws SQLException {
         connection.setAutoCommit(false);
         try {
+            String currency = currencyAssignment(replacement.endpointId(), true);
             try (PreparedStatement delete = connection.prepareStatement("DELETE FROM marketplace_criers WHERE npc_id=?")) {
                 delete.setLong(1, oldNpcId); delete.executeUpdate();
             }
             upsertCrier(replacement);
+            setCurrencyAssignment(replacement.endpointId(), true, currency);
             connection.commit();
         } catch (SQLException ex) { connection.rollback(); throw ex; }
         finally { connection.setAutoCommit(true); }
@@ -884,7 +936,9 @@ public class MarketplaceDatabase {
         boolean autoCommit = connection.getAutoCommit();
         connection.setAutoCommit(false);
         try {
+            String currency = currencyAssignment(zoneId, false);
             upsertCrier(crier);
+            setCurrencyAssignment(crier.endpointId(), true, currency);
             int moved = relinkListings(zoneId, crier.endpointId(), crier.global() && crier.globalTradeEnabled());
             try (PreparedStatement delete = connection.prepareStatement("DELETE FROM marketplace_zones WHERE id = ?")) {
                 delete.setString(1, zoneId);

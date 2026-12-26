@@ -1,5 +1,8 @@
 # PLANS.md
 
+- [x] Bind legacy market obligations and persist zone and crier currency assignments.
+- [ ] Verify on Development with an open offer and wanted order across a default change. Confirm fees and refunds use the saved code and non-admins cannot edit assignments.
+
 - [x] [Optional market crier layer for OZ Map](docs/archive/2026-12-21-map-m7.md). Accepted on Development.
 - [x] Apply optional OZ Tools UI theme colors to marketplace UI.
 

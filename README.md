@@ -1,6 +1,10 @@
 # OZ - Marketplace
 
-Install OZ Tools 0.42.0 or later before updating Marketplace.
+Install OZ Tools 0.45.0 and OZ Wallet 0.13.0 before updating Marketplace. Back up the world settings and both databases together before starting the updated plugins. Restore them together offline if migration fails.
+
+Administrators can use the Management tab to select a market or crier currency. Unassigned criers inherit the market at their position. Selecting Wallet's default follows future changes. Each offer and wanted order stores its concrete currency for trade, fees, refunds and history. Global listings outside a market can still select a currency individually.
+
+Startup binds legacy blank listing, sale and wanted settlement currencies to Wallet's migration-time default in one transaction. Earlier default changes cannot be inferred. Trading waits for the migration code and fails for unavailable listing currencies.
 
 Marketplace cards, inputs and balance displays adopt OZ Tools UI themes. Theme colors require OZ Tools 0.34.0 or later. Older Tools versions retain the existing appearance.
 
@@ -72,7 +76,7 @@ unlimited, and a positive value limits each player's owned markets.
   authorized market crier
 - `/mp status` or `/mp info`: open the shared Tools Info/Status panel
 
-An empty or omitted `currency` uses Wallet's configured default currency.
+An empty or omitted `currency` uses the effective market currency or the Wallet default outside a market.
 
 ## Player Marketplace UI
 
@@ -80,7 +84,7 @@ Players can open the Marketplace radial menu through `/mp` or the Marketplace en
 
 The overlay footer shows the player's Wallet default-currency balance for quick pricing context.
 
-The `Sell` tab scans the player's inventory, groups sellable items by concrete item name, variant, and mutable custody state, and presents them as icon cards with amount and variant context. Construction and clothing inventory entries use their concrete `ConstructionItem`/`ClothingItem` definition names instead of the generic `constructionitem`/`clothingitem` carrier definitions, so listing labels, custody, icons, and buyer delivery retain the actual shape or clothing type. Custom construction colors are kept separate while listed and restored unchanged on cancellation, rollback, or buyer delivery. Selecting a card fills a listing form for amount, price, Wallet currency, and local/global mode. The currency selector is sourced from Wallet and defaults to the Wallet default currency. Local listings require the current market zone. Global listings can be created outside market zones when zone-only mode is disabled. Listing currency identifiers are validated against the Wallet currency registry before any inventory is removed. Items are only removed from inventory after the player confirms and the existing listing service accepts the listing.
+The `Sell` tab scans the player's inventory, groups sellable items by concrete item name, variant, and mutable custody state, and presents them as icon cards with amount and variant context. Construction and clothing inventory entries use their concrete `ConstructionItem`/`ClothingItem` definition names instead of the generic `constructionitem`/`clothingitem` carrier definitions, so listing labels, custody, icons, and buyer delivery retain the actual shape or clothing type. Custom construction colors are kept separate while listed and restored unchanged on cancellation, rollback, or buyer delivery. Selecting a card fills a listing form for amount, price, Wallet currency, and local/global mode. The form displays the effective market currency or offers a choice outside a market. Local listings require the current market zone. Global listings can be created outside market zones when zone-only mode is disabled. Listing currency identifiers are validated against the Wallet currency registry before any inventory is removed. Items are only removed from inventory after the player confirms and the existing listing service accepts the listing.
 
 The `Local` and `Global` tabs show visible sale listings for the current access context. Both tabs default to a card layout and include a card/table toggle that persists per player, plus a name search that filters visible offers by their displayed item label. The `Local` tab is hidden outside market zones, and disabled marketplace modes are hidden from the overlay. Listings use derived display names with variant suffixes when needed, show the listing price plus the buyer fee amount and percent where a fee applies, and the purchase dialog offers cancel, a selected partial amount, or the complete remaining stack. Partial trades reduce both the remaining amount and remaining total price. Sellers can cancel their own active listings from these tabs; cancellation returns only the remaining item amount.
 

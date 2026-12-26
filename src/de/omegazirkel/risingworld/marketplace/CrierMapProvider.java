@@ -17,15 +17,19 @@ public final class CrierMapProvider implements Provider {
     private final MarketplaceDatabase database;
     private final I18n translations;
     private final WalletBridge wallet;
+    private final MarketplaceService service;
 
-    private CrierMapProvider(Marketplace owner, MarketplaceDatabase database, I18n translations) {
+    private CrierMapProvider(Marketplace owner, MarketplaceDatabase database, I18n translations,
+            MarketplaceService service) {
+        this.service = service;
         this.database = database;
         this.translations = translations;
         wallet = new WalletBridge(owner);
     }
 
-    public static AutoCloseable register(Marketplace owner, MarketplaceDatabase database, I18n translations) {
-        return MapLayers.register(owner, "marketplace", new CrierMapProvider(owner, database, translations));
+    public static AutoCloseable register(Marketplace owner, MarketplaceDatabase database, I18n translations,
+            MarketplaceService service) {
+        return MapLayers.register(owner, "marketplace", new CrierMapProvider(owner, database, translations, service));
     }
 
     @Override public List<Layer> layers(Player viewer) {
@@ -43,7 +47,8 @@ public final class CrierMapProvider implements Provider {
                 if (npc == null) continue;
                 var position = npc.getPosition();
                 if (position == null || !inside(view, position.x, position.z)) continue;
-                String text = tooltip(crier, viewerId, label, this::balance);
+                String currency = crier.ownedBy(viewerId) ? service.crierCurrency(crier) : null;
+                String text = tooltip(crier, viewerId, label, account -> balance(account, currency));
                 result.add(new Element("crier-" + crier.npcId(), new Point(position.x, position.z),
                         0x45DCEAFF, null, text, false));
             }
@@ -53,8 +58,7 @@ public final class CrierMapProvider implements Provider {
         return result;
     }
 
-    private String balance(String account) {
-        String currency = wallet.defaultCurrencyIdentifier();
+    private String balance(String account, String currency) {
         if (currency == null || currency.isBlank()) return null;
         return wallet.systemAccountBalances(account).stream()
                 .filter(b -> currency.equalsIgnoreCase(b.currencyIdentifier()))

@@ -506,7 +506,7 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
         priceField = textField(listingPriceDraft == null ? "" : listingPriceDraft);
         addField(form, t().get("tc.market.ui.field.price", uiPlayer), priceField, 160);
 
-        Dropdown currencyDropdown = currencyDropdown();
+        UIElement currencyDropdown = listingCurrencyField();
         addField(form, t().get("tc.market.ui.field.currency", uiPlayer), currencyDropdown, 214);
 
         int modeX = 0;
@@ -1152,7 +1152,7 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
         addDialogField(dialog, t().get("tc.market.ui.field.amount", uiPlayer), wantedAmount, 120);
         UITextField wantedPrice = textField("");
         addDialogField(dialog, t().get("tc.market.ui.field.price", uiPlayer), wantedPrice, 166);
-        Dropdown wantedCurrency = currencyDropdown();
+        UIElement wantedCurrency = listingCurrencyField();
         addDialogField(dialog, t().get("tc.market.ui.field.currency", uiPlayer), wantedCurrency, 212);
         OZUIElement cancel = AdvancedButtonFactory.cancel(t().get("tc.market.ui.cancel", uiPlayer),
                 event -> removeChild(dialog));
@@ -1186,6 +1186,10 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
             if (amount <= 0 || price <= 0) {
                 uiPlayer.showInfoMessageBox(t().get("tc.market.ui.err.amount.title", uiPlayer),
                         t().get("tc.market.ui.err.wanted.values", uiPlayer));
+                return;
+            }
+            if (selectedCurrency == null || selectedCurrency.isBlank()) {
+                setStatus(t().get("tc.market.result.wallet.currencies.failed", uiPlayer));
                 return;
             }
             removeChild(dialog);
@@ -1278,7 +1282,11 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
             setStatus(t().get("tc.market.ui.sell.no.mode", uiPlayer));
             return;
         }
-        showListingConfirmation(amount, price, normalizeCurrency(currencyText), zone);
+        if (currencyText == null || currencyText.isBlank()) {
+            setStatus(t().get("tc.market.result.wallet.currencies.failed", uiPlayer));
+            return;
+        }
+        showListingConfirmation(amount, price, currencyText, zone);
     }
 
     private void showListingConfirmation(int amount, long price, String currency, Optional<MarketZone> zone) {
@@ -1331,6 +1339,14 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
         panel.addChild(status);
 
         Optional<MarketZone> currentZone = plugin.safeCurrentMarketZone(uiPlayer);
+        if (uiPlayer.isAdmin() && currentZone.isPresent()) {
+            addManagementButton(panel, t().get("tc.market.ui.field.currency", uiPlayer) + " · "
+                    + java.util.Objects.toString(plugin.marketCurrency(uiPlayer), ""), 380, 0, 250, true, () -> {
+                        if (!plugin.selectMarketCurrency(uiPlayer, currentZone.get(), this::runManagementAction)) {
+                            uiPlayer.sendTextMessage(c.error + t().get("tc.market.result.wallet.currencies.failed", uiPlayer));
+                        }
+                    });
+        }
         int y = 96;
         Object endpoint = uiPlayer.getAttribute("oz.marketplace.crier.endpoint");
         if (endpoint instanceof MarketCrier crier) {
@@ -1398,7 +1414,7 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
             if (crier.personal()) {
                 addCrierSharingSwitch(panel, crier, 0, marketY, editable);
                 marketY += 40;
-                String currency = plugin.defaultCurrencyIdentifier();
+                String currency = java.util.Objects.toString(plugin.marketCurrency(uiPlayer), "");
                 WalletBridge.BalanceInfo playerBalance = plugin.walletBalance(uiPlayer, currency);
                 UILabel playerBalanceLabel = label(t().get("tc.market.ui.management.crier.account.player.balance", uiPlayer)
                         .replace("PH_BALANCE", String.valueOf(playerBalance.success() ? playerBalance.balance() : 0L))
@@ -1716,13 +1732,19 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
         form.addChild(field);
     }
 
-    private Dropdown currencyDropdown() {
+    private UIElement listingCurrencyField() {
+        if (plugin.safeCurrentMarketZone(uiPlayer).isPresent()) {
+            selectedCurrency = plugin.marketCurrency(uiPlayer);
+            return label(selectedCurrency == null ? t().get("tc.market.result.wallet.currencies.failed", uiPlayer)
+                    : selectedCurrency, 13, Font.DefaultBold);
+        }
+        selectedCurrency = plugin.defaultCurrencyIdentifier();
         List<DropdownOption> options = plugin.walletCurrencies().stream()
-                .map(currency -> new DropdownOption(currency.defaultCurrency() ? "" : currency.identifier(),
+                .map(currency -> new DropdownOption(currency.identifier(),
                         currency.identifier() + (currency.defaultCurrency() ? " *" : "")))
                 .toList();
         if (options.isEmpty()) {
-            options = List.of(new DropdownOption("", plugin.defaultCurrencyIdentifier()));
+            options = List.of(new DropdownOption(selectedCurrency, selectedCurrency));
         }
         Dropdown dropdown = new Dropdown(options, selectedCurrency, key -> selectedCurrency = key == null ? "" : key);
         dropdown.setPivot(Pivot.UpperLeft);
@@ -1906,14 +1928,9 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
         return t().get("tc.market.ui.sell.no.mode", uiPlayer);
     }
 
-    private String normalizeCurrency(String currency) {
-        String value = currency == null ? "" : currency.trim();
-        return value.equalsIgnoreCase(plugin.defaultCurrencyIdentifier()) ? "" : value;
-    }
-
     private String currencyLabel(String currency) {
         return currency == null || currency.isBlank()
-                ? " " + plugin.defaultCurrencyIdentifier()
+                ? " " + t().get("tc.market.result.wallet.currencies.failed", uiPlayer)
                 : " " + currency;
     }
 

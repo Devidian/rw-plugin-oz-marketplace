@@ -3,7 +3,7 @@
 
 ## Responsibility
 
-Own listing lifecycle, market zones, trade state and sale history. Wallet owns balances and Mail owns attachment delivery. Wanted fulfillment reserves the listing and records settlement together before taking custody or charging. Uncertain fulfillment keeps the listing and its durable settlement stage pending for review.
+Own listing lifecycle, market zones, trade state and sale history. Zone and crier assignments live in SQLite. The Wallet migration code binds legacy blank currencies in a transaction. New listings store the resolved code for settlement. Wallet owns balances and Mail owns attachment delivery. Wanted fulfillment reserves the listing and records settlement together before taking custody or charging. Uncertain fulfillment keeps the listing and its durable settlement stage pending for review.
 
 ## Source and tests
 
