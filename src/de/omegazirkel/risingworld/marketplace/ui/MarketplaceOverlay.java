@@ -235,33 +235,27 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
     }
 
     private void setupWalletBalanceBar() {
-        List<WalletBridge.CurrencyInfo> currencies = plugin.walletCurrencies();
-        if (currencies.isEmpty()) {
+        var codes = new java.util.TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
+        try {
+            if (plugin.currentMarketZone(uiPlayer).isPresent()) {
+                String assigned = plugin.marketCurrency(uiPlayer);
+                if (assigned != null) codes.add(assigned);
+            } else if (plugin.globalListingAllowed(uiPlayer)) {
+                // Outside a zone the listing form accepts every selectable currency.
+                plugin.walletCurrencies().forEach(currency -> codes.add(currency.identifier()));
+            }
+            // Includes wanted listings and permitted global offers, before UI search.
+            for (var listing : plugin.visibleMarketplaceListings(uiPlayer)) {
+                String code = listing.currencyIdentifier();
+                if (code != null && !code.isBlank()) codes.add(code);
+            }
+        } catch (SQLException ex) {
+            Marketplace.logger().error("Failed to read market currencies: " + ex.getMessage());
             return;
         }
-        OZUIElement bar = new OZUIElement();
-        bar.setPivot(Pivot.UpperLeft);
-        bar.setPosition(0, -34, false);
-        bar.style.width.set(100, Unit.Percent);
-        bar.style.height.set(28, Unit.Pixel);
-        bar.style.display.set(DisplayStyle.Flex);
-        bar.style.flexDirection.set(FlexDirection.Row);
-        bar.style.flexWrap.set(Wrap.NoWrap);
-        bar.style.alignItems.set(Align.Center);
-        bar.style.justifyContent.set(Justify.FlexStart);
-        bar.setBackgroundColor(0, 0, 0, 0);
-
-        boolean added = false;
-        for (WalletBridge.CurrencyInfo currency : currencies) {
-            WalletBridge.BalanceInfo balance = plugin.walletBalance(uiPlayer, currency.identifier());
-            if (!balance.success()) {
-                continue;
-            }
-            bar.addChild(walletBalanceEntry(currency, balance.balance()));
-            added = true;
-        }
-        if (added) panel.addChild(bar);
-
+        if (codes.isEmpty()) return;
+        UIElement bar = new WalletBridge(plugin).commerceBalances(uiPlayer, panel, List.copyOf(codes), null, null);
+        if (bar != null) panel.addChild(bar);
     }
 
     private void setupActiveListingFooter() {
@@ -276,41 +270,6 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
         listingStatus.setSize(280, 18, false);
         listingStatus.setTextAlign(TextAnchor.MiddleRight);
         panel.addChild(listingStatus);
-    }
-
-    private OZUIElement walletBalanceEntry(WalletBridge.CurrencyInfo currency, long balance) {
-        OZUIElement entry = new OZUIElement();
-        entry.setPivot(Pivot.UpperLeft);
-        entry.style.width.set(104, Unit.Pixel);
-        entry.style.height.set(24, Unit.Pixel);
-        entry.style.marginLeft.set(8);
-        entry.style.marginTop.set(2);
-        entry.setBackgroundColor(MarketplaceTheme.color("marketplace.balance.background", 0x1414148C));
-        entry.setBorder(1);
-        entry.setBorderColor(MarketplaceTheme.color("marketplace.balance.border", 0xF2BF3F7A));
-        entry.setBorderEdgeRadius(4, false);
-
-        TextureAsset iconAsset = currency.iconKey().isBlank() ? AssetManager.getIcon(uiPlayer, "coin-default")
-                : AssetManager.getIcon(uiPlayer, currency.iconKey());
-        OZUIElement icon = new OZUIElement();
-        icon.setPivot(Pivot.UpperLeft);
-        icon.setPosition(6, 4, false);
-        icon.setSize(16, 16, false);
-        icon.setBackgroundColor(0, 0, 0, 0);
-        if (iconAsset != null) {
-            icon.style.backgroundImage.set(iconAsset);
-            icon.style.backgroundImageScaleMode.set(ScaleMode.ScaleToFit);
-        }
-        entry.addChild(icon);
-
-        UILabel amount = label(String.valueOf(balance), 12, Font.DefaultBold);
-        amount.setPivot(Pivot.UpperLeft);
-        amount.setPosition(28, 3, false);
-        amount.setSize(70, 18, false);
-        amount.setFontColor(MarketplaceTheme.color("marketplace.balance.amount", 0xF2C766FF));
-        amount.setTextAlign(TextAnchor.MiddleLeft);
-        entry.addChild(amount);
-        return entry;
     }
 
     private void setupSellTab() {

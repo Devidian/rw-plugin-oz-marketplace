@@ -1,5 +1,7 @@
 # PLANS.md
 
+- [ ] Verify commerce balances with zero and large amounts, mirrored wrapping and live updates in game.
+
 - [x] Bind legacy market obligations and persist zone and crier currency assignments.
 - [ ] Verify on Development with an open offer and wanted order across a default change. Confirm fees and refunds use the saved code and non-admins cannot edit assignments.
 

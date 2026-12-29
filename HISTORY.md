@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Wallet sockets show the endpoint currency and visible offer and wanted-order currencies. Outside zones the global listing selector supports all Wallet currencies.
+
 ## [0.10.0] - 2026-12-26
 
 Market and crier currencies, immutable listing currencies and transactional legacy migration. Requires OZ Tools 0.45.0 and OZ Wallet 0.13.0.

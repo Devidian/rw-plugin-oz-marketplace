@@ -19,3 +19,5 @@ Own listing lifecycle, market zones, trade state and sale history. Zone and crie
 - `rw-plugin-oz-wallet/ledger` — runtime settlement using Wallet API. [Integration source](../../src/de/omegazirkel/risingworld/marketplace/MarketplaceService.java)
 - `rw-plugin-oz-mail/delivery` — attachment delivery via Tools MailBridge. [Integration source](../../src/de/omegazirkel/risingworld/marketplace/MarketplaceService.java)
 - `rw-plugin-oz-shop/api` — optional capacity offer registration. [Integration source](../../src/de/omegazirkel/risingworld/marketplace/MarketplaceCapacityShopIntegration.java)
+
+- `rw-plugin-oz-wallet/runtime` — [MarketplaceOverlay](../../src/de/omegazirkel/risingworld/marketplace/ui/MarketplaceOverlay.java) uses commerceBalances. Wallet sockets show the endpoint currency and visible offer and wanted-order currencies. Outside zones the global listing selector supports all Wallet currencies.

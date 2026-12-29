@@ -1,6 +1,8 @@
 # OZ - Marketplace
 
-Install OZ Tools 0.45.0 and OZ Wallet 0.13.0 before updating Marketplace. Back up the world settings and both databases together before starting the updated plugins. Restore them together offline if migration fails.
+Wallet sockets show the endpoint currency and visible offer and wanted-order currencies. Outside zones the global listing selector supports all Wallet currencies.
+
+Install matching OZ Tools and OZ Wallet builds with `commerceBalances` before updating Marketplace. Back up the world settings and both databases together before starting the updated plugins. Restore them together offline if migration fails.
 
 Administrators can use the Management tab to select a market or crier currency. Unassigned criers inherit the market at their position. Selecting Wallet's default follows future changes. Each offer and wanted order stores its concrete currency for trade, fees, refunds and history. Global listings outside a market can still select a currency individually.
 
