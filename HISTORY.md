@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Crier management uses the shared OZ Tools positioning overlay. Save writes position and rotation to the existing endpoint. Cancel restores both. Install together with the Tools build providing NpcPositioningOverlay.
+## [0.12.0] - 2026-12-31
+
+Move and rotate market criers in Management. Reset returns the crier to its original position while you keep editing. Only Save commits the change. Requires OZ Tools 0.47.0 and Rising World 0.9.4.5.
 
 ## [0.11.0] - 2026-12-31
 
