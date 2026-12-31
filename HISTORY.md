@@ -2,7 +2,11 @@
 
 ## Unreleased
 
-- Wallet sockets show the endpoint currency and visible offer and wanted-order currencies. Outside zones the global listing selector supports all Wallet currencies.
+## [0.11.0] - 2026-12-31
+
+The balance bar shows the currency of the current market or crier and currencies used by visible offers and wanted orders. Global listing creation outside a market supports all selectable currencies.
+
+Install OZ Tools 0.46.0 and OZ Wallet 0.14.0 first. Listing currencies, fees and settlement stay unchanged.
 
 ## [0.10.0] - 2026-12-26
 

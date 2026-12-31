@@ -1,1 +1,0 @@
-- Wallet sockets show the endpoint currency and visible offer and wanted-order currencies. Outside zones the global listing selector supports all Wallet currencies.
