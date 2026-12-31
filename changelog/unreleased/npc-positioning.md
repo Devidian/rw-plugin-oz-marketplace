@@ -1,0 +1,1 @@
+- Crier management uses the shared OZ Tools positioning overlay. Save writes position and rotation to the existing endpoint. Cancel restores both. Install together with the Tools build providing NpcPositioningOverlay.

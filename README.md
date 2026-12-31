@@ -2,7 +2,7 @@
 
 Wallet sockets show the endpoint currency and visible offer and wanted-order currencies. Outside zones the global listing selector supports all Wallet currencies.
 
-Install OZ Tools 0.46.0 and OZ Wallet 0.14.0 before updating Marketplace. Back up the world settings and both databases together before starting the updated plugins. Restore them together offline if migration fails.
+Install OZ Tools 0.47.0 and OZ Wallet 0.14.0 before updating Marketplace. Back up the world settings and both databases together before starting the updated plugins. Restore them together offline if migration fails.
 
 Administrators can use the Management tab to select a market or crier currency. Unassigned criers inherit the market at their position. Selecting Wallet's default follows future changes. Each offer and wanted order stores its concrete currency for trade, fees, refunds and history. Global listings outside a market can still select a currency individually.
 
@@ -10,7 +10,7 @@ Startup binds legacy blank listing, sale and wanted settlement currencies to Wal
 
 Marketplace cards, inputs and balance displays adopt OZ Tools UI themes. Theme colors require OZ Tools 0.34.0 or later. Older Tools versions retain the existing appearance.
 
-**Build baseline:** JDK 25 (`--release 25`) and the bundled Rising World PluginAPI 0.9.4 JAR.
+**Build baseline:** JDK 25 (`--release 25`) and the bundled Rising World PluginAPI 0.9.4.5 JAR (64-bit NPC coordinates).
 
 Player-to-player marketplace plugin for Rising World.
 
@@ -111,8 +111,8 @@ Online sellers receive a localized notification after a sale is durably complete
 
 Admins and eligible player-market owners see a `Management` tab for the current
 Rising World Area. At a Marktschreier, its authorized owner (or an admin for a
-global crier) instead gets server-authorized controls to move it to their
-position or copy their visible appearance. Players may create a market only where their effective Area
+global crier) instead gets server-authorized controls to preview and save its
+position and rotation or copy their visible appearance. Players may create a market only where their effective Area
 permission grants `area_addplayer`, and may manage only their own markets.
 Inside an owned market the UI syncs its Area name, cycles global-trade mode,
 sets its fee, and dissolves it after confirmation. A market cannot be dissolved
@@ -210,3 +210,7 @@ Wanted fulfillment reserves the listing and saves its settlement record in one S
 ## Optional OZ Map integration
 
 With the OZ Tools MapLayers bridge, enable Market criers (marketplace:criers) to see live NPC locations. The layer also covers unexplored areas unless restricted by the map administrator. Hover for the name and owner. Only the personal owner sees the crier account balance when Wallet supplies it. Trading still requires visiting the market. Marketplace works without OZ Map.
+
+## NPC positioning
+
+Crier management uses the shared OZ Tools positioning overlay. Save writes position and rotation to the existing endpoint. Cancel restores both. Install together with the Tools build providing NpcPositioningOverlay.

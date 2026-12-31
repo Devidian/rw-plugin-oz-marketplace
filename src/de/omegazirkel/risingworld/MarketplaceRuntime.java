@@ -42,6 +42,8 @@ import de.omegazirkel.risingworld.tools.ui.SharedIndicators;
 import de.omegazirkel.risingworld.tools.bridge.MailBridge;
 import de.omegazirkel.risingworld.tools.bridge.FactionBridge;
 import net.risingworld.api.Plugin;
+import de.omegazirkel.risingworld.tools.ui.NpcPositioningOverlay;
+import net.risingworld.api.utils.Vector3d;
 import net.risingworld.api.Timer;
 import net.risingworld.api.events.player.PlayerCommandEvent;
 import net.risingworld.api.events.player.PlayerSpawnEvent;
@@ -187,7 +189,7 @@ class MarketplaceRuntime extends Plugin {
             if (location == null) return false;
             var dummy = Definitions.getNpcDefinition("dummy");
             if (dummy == null) return false;
-            Npc npc = World.spawnNpc(dummy.id, crier.male() ? 0 : 1, new Vector3f(location.x(), location.y(), location.z()),
+            Npc npc = World.spawnNpc(dummy.id, crier.male() ? 0 : 1, new Vector3d(location.x(), location.y(), location.z()),
                     new Quaternion(location.rx(), location.ry(), location.rz(), location.rw()));
             if (npc == null) return false;
             scheduleCrierInitialization(crier, npc);
@@ -201,6 +203,7 @@ class MarketplaceRuntime extends Plugin {
 
     @Override
     public void onDisable() {
+        for (long id : java.util.Set.copyOf(positioning)) NpcPositioningOverlay.cancelNpc(id);
         if (mapLayers != null) {
             try { mapLayers.close(); }
             catch (Exception | LinkageError failure) { logger().warn("Crier map cleanup failed " + failure); }
@@ -621,7 +624,43 @@ class MarketplaceRuntime extends Plugin {
         }
     }
 
-    /** Moves only the NPC selected by a server-side interaction attribute. */
+    /** Active crier edits owned by this plugin instance. */
+    private final java.util.Set<Long> positioning = new java.util.HashSet<>();
+
+    public void positionCrier(Player player, MarketCrier selected) {
+        try {
+            openPositioning(player, selected);
+        } catch (LinkageError incompatibleTools) {
+            logger().error("NPC positioning requires updated OZ Tools: " + incompatibleTools);
+            sendResult(player, positioningUnavailable());
+        }
+    }
+
+    private void openPositioning(Player player, MarketCrier selected) {
+        long id = selected.npcId();
+        if (!NpcPositioningOverlay.open(player, World.getNpc(id),
+                () -> selected.equals(currentEditableCrier(player)), (position, rotation) -> {
+                    try {
+                        if (!selected.equals(database.findCrier(id).orElse(null))) return false;
+                        saveCrierLocation(selected, position, rotation);
+                        positioning.remove(id);
+                        return true;
+                    } catch (SQLException ex) {
+                        logger().error("Failed to save crier position: " + ex.getMessage());
+                        return false;
+                    }
+                }, () -> positioning.remove(id))) {
+            sendResult(player, positioningUnavailable());
+            return;
+        }
+        positioning.add(id);
+    }
+
+    private MarketplaceResult positioningUnavailable() {
+        return MarketplaceResult.failKey("tc.market.crier.edit.position.unavailable",
+                "Positioning is unavailable or already in progress.");
+    }
+
     public MarketplaceResult moveCurrentMarketCrier(Player player) {
         MarketCrier current = currentEditableCrier(player);
         if (current == null) return MarketplaceResult.failKey("tc.market.crier.edit.denied",
@@ -629,54 +668,19 @@ class MarketplaceRuntime extends Plugin {
         Npc npc = World.getNpc(current.npcId());
         if (npc == null) return MarketplaceResult.failKey("tc.market.crier.edit.missing",
                 "This market crier is no longer available.");
-        npc.setPosition(player.getPosition());
+        if (positioning.contains(current.npcId())) return positioningUnavailable();
+        var previous = npc.getPosition64();
+        var orientation = npc.getRotation();
+        npc.setPosition(player.getPosition64());
         npc.setRotation(player.getRotation());
-        try { saveCrierLocation(current, npc); } catch (SQLException ex) { return MarketplaceResult.failKey("tc.market.crier.edit.position.failed", "Market crier position could not be saved."); }
+        try {
+            saveCrierLocation(current, npc);
+        } catch (SQLException ex) {
+            npc.setPosition(previous);
+            npc.setRotation(orientation);
+            return MarketplaceResult.failKey("tc.market.crier.edit.position.failed", "Market crier position could not be saved.");
+        }
         return MarketplaceResult.okKey("tc.market.crier.edit.position.success", "Market crier position updated.");
-    }
-
-    /** Small persistent transform increments mirror the useful movement controls from the native NPC editor. */
-    public MarketplaceResult nudgeCurrentMarketCrier(Player player, float x, float y, float z) {
-        MarketCrier current = currentEditableCrier(player);
-        if (current == null) return MarketplaceResult.failKey("tc.market.crier.edit.denied",
-                "You may not edit this market crier.");
-        Npc npc = World.getNpc(current.npcId());
-        if (npc == null) return MarketplaceResult.failKey("tc.market.crier.edit.missing",
-                "This market crier is no longer available.");
-        Vector3f position = npc.getPosition();
-        npc.setPosition(position.x + x, position.y + y, position.z + z);
-        try {
-            saveCrierLocation(current, npc);
-            return MarketplaceResult.okKey("tc.market.crier.edit.position.success", "Market crier position updated.");
-        } catch (SQLException ex) {
-            logger().error("Failed to save market crier transform: " + ex.getMessage());
-            return MarketplaceResult.failKey("tc.market.crier.edit.position.failed", "Market crier position could not be saved.");
-        }
-    }
-
-    /** Rotates the selected Crier around the world Y axis without changing its pitch or roll. */
-    public MarketplaceResult rotateCurrentMarketCrier(Player player, float degrees) {
-        MarketCrier current = currentEditableCrier(player);
-        if (current == null) return MarketplaceResult.failKey("tc.market.crier.edit.denied",
-                "You may not edit this market crier.");
-        Npc npc = World.getNpc(current.npcId());
-        if (npc == null) return MarketplaceResult.failKey("tc.market.crier.edit.missing",
-                "This market crier is no longer available.");
-        Vector3f direction = npc.getViewDirection();
-        float horizontalLength = (float) Math.sqrt(direction.x * direction.x + direction.z * direction.z);
-        if (horizontalLength <= 0.0001f) direction = new Vector3f(0f, 0f, 1f);
-        float radians = (float) Math.toRadians(degrees);
-        float cos = (float) Math.cos(radians);
-        float sin = (float) Math.sin(radians);
-        npc.setViewDirection(direction.x * cos - direction.z * sin, 0f,
-                direction.x * sin + direction.z * cos);
-        try {
-            saveCrierLocation(current, npc);
-            return MarketplaceResult.okKey("tc.market.crier.edit.position.success", "Market crier position updated.");
-        } catch (SQLException ex) {
-            logger().error("Failed to save market crier rotation: " + ex.getMessage());
-            return MarketplaceResult.failKey("tc.market.crier.edit.position.failed", "Market crier position could not be saved.");
-        }
     }
 
     /** Removes a crier endpoint after its active listings have been settled or withdrawn. */
@@ -684,6 +688,7 @@ class MarketplaceRuntime extends Plugin {
         MarketCrier current = currentEditableCrier(player);
         if (current == null) return MarketplaceResult.failKey("tc.market.crier.edit.denied",
                 "You may not edit this market crier.");
+        if (positioning.contains(current.npcId())) return positioningUnavailable();
         try {
             MarketplaceDatabase.CrierDeleteResult result = service.dissolveCrier(current, getPluginByName("OZ - Mail") != null);
             if (!result.deleted()) {
@@ -776,7 +781,10 @@ class MarketplaceRuntime extends Plugin {
     public boolean canEditCurrentMarketCrier(Player player) { return player != null && currentEditableCrier(player) != null; }
 
     private void saveCrierLocation(MarketCrier crier, Npc npc) throws SQLException {
-        Vector3f position = npc.getPosition(); Quaternion rotation = npc.getRotation();
+        saveCrierLocation(crier, npc.getPosition64(), npc.getRotation());
+    }
+
+    private void saveCrierLocation(MarketCrier crier, Vector3d position, Quaternion rotation) throws SQLException {
         database.upsertCrierLocation(crier.endpointId(), new MarketplaceDatabase.CrierLocation(position.x, position.y, position.z,
                 rotation.x, rotation.y, rotation.z, rotation.w));
     }
@@ -804,7 +812,13 @@ class MarketplaceRuntime extends Plugin {
             npc.setName(crier.name());
             npc.setLocked(true);
             // Keep the crier fixed by the plugin, but retain normal NPC animation and idle behaviour.
-            npc.setStatic(false);
+            if (!positioning.contains(npc.getGlobalID())) {
+                npc.setStatic(false);
+                database.findCrierLocation(crier.endpointId()).ifPresent(location -> {
+                    npc.setPosition(location.x(), location.y(), location.z());
+                    npc.setRotation(new Quaternion(location.rx(), location.ry(), location.rz(), location.rw()));
+                });
+            }
             npc.setInteractable(true);
             npc.setInvincible(true);
             if (database.findCrierAppearance(crier.endpointId()).isPresent()) {

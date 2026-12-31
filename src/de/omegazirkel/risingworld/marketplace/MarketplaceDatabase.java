@@ -730,17 +730,19 @@ public class MarketplaceDatabase {
         }
     }
 
-    public record CrierLocation(float x, float y, float z, float rx, float ry, float rz, float rw) { }
+    public record CrierLocation(double x, double y, double z, float rx, float ry, float rz, float rw) { }
 
     public void upsertCrierLocation(String endpointId, CrierLocation location) throws SQLException {
+        if (!connection.getAutoCommit()) throw new SQLException("Cannot save crier position inside another transaction");
         try (PreparedStatement statement = connection.prepareStatement("""
                 INSERT INTO marketplace_crier_locations(endpoint_id,x,y,z,rx,ry,rz,rw) VALUES(?,?,?,?,?,?,?,?)
                 ON CONFLICT(endpoint_id) DO UPDATE SET x=excluded.x,y=excluded.y,z=excluded.z,rx=excluded.rx,
                 ry=excluded.ry,rz=excluded.rz,rw=excluded.rw;
                 """)) {
-            statement.setString(1, endpointId); statement.setFloat(2, location.x()); statement.setFloat(3, location.y());
-            statement.setFloat(4, location.z()); statement.setFloat(5, location.rx()); statement.setFloat(6, location.ry());
-            statement.setFloat(7, location.rz()); statement.setFloat(8, location.rw()); statement.executeUpdate();
+            statement.setString(1, endpointId); statement.setDouble(2, location.x()); statement.setDouble(3, location.y());
+            statement.setDouble(4, location.z()); statement.setFloat(5, location.rx()); statement.setFloat(6, location.ry());
+            statement.setFloat(7, location.rz()); statement.setFloat(8, location.rw());
+            if (statement.executeUpdate() != 1) throw new SQLException("Crier location was not saved");
         }
     }
 
@@ -749,7 +751,7 @@ public class MarketplaceDatabase {
                 "SELECT x,y,z,rx,ry,rz,rw FROM marketplace_crier_locations WHERE endpoint_id=?")) {
             statement.setString(1, endpointId);
             try (ResultSet result = statement.executeQuery()) {
-                return result.next() ? Optional.of(new CrierLocation(result.getFloat(1), result.getFloat(2), result.getFloat(3),
+                return result.next() ? Optional.of(new CrierLocation(result.getDouble(1), result.getDouble(2), result.getDouble(3),
                         result.getFloat(4), result.getFloat(5), result.getFloat(6), result.getFloat(7))) : Optional.empty();
             }
         }

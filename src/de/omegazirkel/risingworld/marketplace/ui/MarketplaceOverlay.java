@@ -90,10 +90,6 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
     private UITextField managementFeeField;
     private UITextField managementCrierNameField;
     private UITextField managementCrierAccountAmountField;
-    private UITextField managementTransformStepField;
-    private UITextField managementRotationStepField;
-    private String managementTransformStepDraft = "1.00";
-    private String managementRotationStepDraft = "15";
     private UITextField listingTradeQuantityField;
     private UILabel listingTradeUnitPriceLabel;
     private MarketplaceListing listingTradePreviewListing;
@@ -1310,50 +1306,20 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
         Object endpoint = uiPlayer.getAttribute("oz.marketplace.crier.endpoint");
         if (endpoint instanceof MarketCrier crier) {
             boolean editable = plugin.canEditCurrentMarketCrier(uiPlayer);
-            OZUIElement divider = new OZUIElement();
-            divider.setPivot(Pivot.UpperLeft);
-            divider.setPosition(0, y, false);
-            divider.style.left.set(50, Unit.Percent);
-            divider.setSize(1, 250, false);
-            divider.setBackgroundColor(MarketplaceTheme.color("marketplace.divider", 0xBF932670));
-            panel.addChild(divider);
-            OZUIElement transformPanel = new OZUIElement();
-            transformPanel.setPivot(Pivot.UpperLeft);
-            transformPanel.setPosition(0, y, false);
-            transformPanel.style.left.set(52, Unit.Percent);
-            transformPanel.setSize(380, 230, false);
-            panel.addChild(transformPanel);
             int marketY = y;
             addManagementButton(panel, t().get("tc.market.ui.management.crier.position", uiPlayer), 0, marketY, editable,
-                    () -> runManagementAction(plugin.moveCurrentMarketCrier(uiPlayer)));
+                    () -> {
+                        uiPlayer.removeUIElement(this);
+                        uiPlayer.deleteAttribute("oz.marketplace.ui.overlay");
+                        uiPlayer.closeAllActiveUIWindows();
+                        OZTools.runAfterModalClose(uiPlayer, () -> plugin.positionCrier(uiPlayer, crier));
+                    });
             addManagementButton(panel, t().get("tc.market.ui.management.crier.appearance", uiPlayer), 188, marketY, editable,
                     () -> runManagementAction(plugin.copyCurrentMarketCrierAppearance(uiPlayer)));
             marketY += 40;
             addManagementButton(panel, t().get("tc.market.ui.management.crier.random_outfit", uiPlayer), 0, marketY, editable,
                     () -> runManagementAction(plugin.randomCurrentMarketCrierClothing(uiPlayer)));
             marketY += 40;
-            UILabel transform = label(t().get("tc.market.ui.management.crier.transform", uiPlayer), 13, Font.DefaultBold);
-            transform.setPivot(Pivot.UpperLeft);
-            transform.setPosition(0, 0, false);
-            transform.setSize(160, 26, false);
-            transformPanel.addChild(transform);
-            managementTransformStepField = textField(managementTransformStepDraft);
-            addField(transformPanel, t().get("tc.market.ui.management.crier.move.step", uiPlayer), managementTransformStepField, 28);
-            addCrierNudgeButton(transformPanel, "X−", 0, 66, editable, -1, 0, 0);
-            addCrierNudgeButton(transformPanel, "X+", 58, 66, editable, 1, 0, 0);
-            addCrierNudgeButton(transformPanel, "Y−", 116, 66, editable, 0, -1, 0);
-            addCrierNudgeButton(transformPanel, "Y+", 174, 66, editable, 0, 1, 0);
-            addCrierNudgeButton(transformPanel, "Z−", 232, 66, editable, 0, 0, -1);
-            addCrierNudgeButton(transformPanel, "Z+", 290, 66, editable, 0, 0, 1);
-            UILabel rotation = label(t().get("tc.market.ui.management.crier.rotation", uiPlayer), 13, Font.DefaultBold);
-            rotation.setPivot(Pivot.UpperLeft);
-            rotation.setPosition(0, 112, false);
-            rotation.setSize(160, 26, false);
-            transformPanel.addChild(rotation);
-            managementRotationStepField = textField(managementRotationStepDraft);
-            addField(transformPanel, t().get("tc.market.ui.management.crier.rotation.step", uiPlayer), managementRotationStepField, 140);
-            addCrierRotationButton(transformPanel, "Y−", 0, 178, editable, -1);
-            addCrierRotationButton(transformPanel, "Y+", 58, 178, editable, 1);
             managementCrierNameField = textField(crier.name());
             addField(panel, t().get("tc.market.ui.management.crier.name", uiPlayer), managementCrierNameField, marketY);
             addManagementButton(panel, t().get("tc.market.ui.save", uiPlayer), 288, marketY, editable,
@@ -1523,41 +1489,6 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
         parent.addChild(button);
     }
 
-    private void addCrierNudgeButton(OZUIElement parent, String text, int x, int y, boolean enabled,
-            float deltaX, float deltaY, float deltaZ) {
-        AdvancedButton button = AdvancedButtonFactory.defaultButton(text, event -> managementTransformStepField
-                .getCurrentText(uiPlayer, value -> {
-                    managementTransformStepDraft = retainedDecimal(value, "1.00");
-                    float step = positiveDecimal(value, 1.0f);
-                    runTransformAction(plugin.nudgeCurrentMarketCrier(uiPlayer,
-                            deltaX * step, deltaY * step, deltaZ * step));
-                }));
-        button.setClickable(enabled);
-        if (!enabled) styleDisabledButton(button);
-        button.setPivot(Pivot.UpperLeft);
-        button.setPosition(x, y, false);
-        button.setSize(52, 30, false);
-        button.setBorderEdgeRadius(3, false);
-        parent.addChild(button);
-    }
-
-    private void addCrierRotationButton(OZUIElement parent, String text, int x, int y, boolean enabled,
-            float direction) {
-        AdvancedButton button = AdvancedButtonFactory.defaultButton(text, event -> managementRotationStepField
-                .getCurrentText(uiPlayer, value -> {
-                    managementRotationStepDraft = retainedDecimal(value, "15");
-                    float step = positiveDecimal(value, 15.0f);
-                    runTransformAction(plugin.rotateCurrentMarketCrier(uiPlayer, direction * step));
-                }));
-        button.setClickable(enabled);
-        if (!enabled) styleDisabledButton(button);
-        button.setPivot(Pivot.UpperLeft);
-        button.setPosition(x, y, false);
-        button.setSize(52, 30, false);
-        button.setBorderEdgeRadius(3, false);
-        parent.addChild(button);
-    }
-
     private void styleDisabledButton(AdvancedButton button) {
         button.setBackgroundColor(MarketplaceTheme.color("marketplace.button.disabledBackground", 0x19191972));
         button.setBorderColor(MarketplaceTheme.color("marketplace.button.disabledBorder", 0x72727259));
@@ -1577,10 +1508,6 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
     private void runManagementAction(MarketplaceResult result) {
         sendResult(result);
         rebuild();
-    }
-
-    private void runTransformAction(MarketplaceResult result) {
-        sendResult(result);
     }
 
     private void sendResult(MarketplaceResult result) {
@@ -1906,20 +1833,6 @@ public class MarketplaceOverlay extends BasePluginOverlayWithTabs {
         } catch (NumberFormatException ex) {
             return 0;
         }
-    }
-
-    private float positiveDecimal(String value, float fallback) {
-        try {
-            float parsed = Float.parseFloat(value == null ? "" : value.trim().replace(',', '.'));
-            return Float.isFinite(parsed) && parsed > 0f && parsed <= 1000f ? parsed : fallback;
-        } catch (NumberFormatException ex) {
-            return fallback;
-        }
-    }
-
-    private String retainedDecimal(String value, String fallback) {
-        String trimmed = value == null ? "" : value.trim();
-        return trimmed.isEmpty() ? fallback : trimmed;
     }
 
     private long parseLong(String value) {

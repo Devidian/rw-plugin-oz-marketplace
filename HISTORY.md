@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Crier management uses the shared OZ Tools positioning overlay. Save writes position and rotation to the existing endpoint. Cancel restores both. Install together with the Tools build providing NpcPositioningOverlay.
+
 ## [0.11.0] - 2026-12-31
 
 The balance bar shows the currency of the current market or crier and currencies used by visible offers and wanted orders. Global listing creation outside a market supports all selectable currencies.

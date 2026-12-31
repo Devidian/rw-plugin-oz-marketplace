@@ -14,3 +14,4 @@ Manage market zones and criers, player UI and export endpoints. Criers inherit t
 - [`MarketplaceExportRoute`](../../src/de/omegazirkel/risingworld/marketplace/web/MarketplaceExportRoute.java) — export route.
 - [Export tests](../../src-test/de/omegazirkel/risingworld/marketplace/exports/MarketplaceExportServiceTest.java) cover ordering, empty criers, response JSON and bounded SQL reads.
 - [Repository index](../README.md) and [settings defaults](../../src/settings.default.json).
+- Crier management opens the shared Tools NPC position editor. Save checks the selected endpoint and writes the transform to SQLite. The direct position command remains available outside editing sessions.
